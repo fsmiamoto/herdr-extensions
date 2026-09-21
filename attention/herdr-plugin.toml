@@ -1,0 +1,22 @@
+id = "local.attention"
+name = "Attention"
+version = "0.1.0"
+min_herdr_version = "0.9.1"
+description = "Jump to any detected agent pane from a fresh snapshot"
+platforms = ["linux", "macos"]
+
+[[actions]]
+id = "open"
+title = "Open attention"
+description = "Choose any detected agent pane"
+contexts = ["global"]
+command = ["python3", "open.py"]
+
+[[panes]]
+id = "picker"
+title = "Attention"
+description = "Select any detected agent by keyboard label"
+placement = "popup"
+width = "90%"
+height = 24
+command = ["python3", "picker.py"]

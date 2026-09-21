@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.12", "3.14"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.12.17"
+      # Ubuntu's apt package can lack --accept-nth. Use the tested upstream binary.
+      - name: Install fzf
+        env:
+          FZF_VERSION: "0.74.4"
+        run: |
+          case "$(uname -s)" in
+            Linux) os=linux ;;
+            Darwin) os=darwin ;;
+            *) exit 1 ;;
+          esac
+          case "$(uname -m)" in
+            x86_64) arch=amd64 ;;
+            arm64|aarch64) arch=arm64 ;;
+            *) exit 1 ;;
+          esac
+          archive="fzf-${FZF_VERSION}-${os}_${arch}.tar.gz"
+          base="https://github.com/junegunn/fzf/releases/download/v${FZF_VERSION}"
+          install_dir="${RUNNER_TEMP}/fzf"
+          mkdir -p "$install_dir"
+          cd "$install_dir"
+          curl --fail --location --retry 3 "$base/$archive" -o "$archive"
+          curl --fail --location --retry 3 "$base/fzf_${FZF_VERSION}_checksums.txt" -o checksums.txt
+          grep "  ${archive}$" checksums.txt > selected-checksum.txt
+          shasum -a 256 -c selected-checksum.txt
+          tar -xzf "$archive" fzf
+          echo "$install_dir" >> "$GITHUB_PATH"
+          test "$(./fzf --version | cut -d ' ' -f 1)" = "$FZF_VERSION"
+      - name: Sync locked development dependencies
+        run: uv sync --frozen --python "${{ matrix.python }}"
+      - name: Check
+        run: make check

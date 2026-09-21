@@ -1,0 +1,41 @@
+# Python bytecode, environments, and build artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.python-version
+build/
+dist/
+*.egg-info/
+
+# Tool caches and coverage
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.tox/
+.nox/
+.cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Local agent/editor state and secrets
+.pi/
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+*.swp
+*.swo
+*~
+
+# OS metadata
+.DS_Store
+.AppleDouble
+._*
+Thumbs.db
+Desktop.ini

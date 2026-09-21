@@ -1,0 +1,22 @@
+id = "local.projects"
+name = "Projects"
+version = "0.1.0"
+min_herdr_version = "0.9.1"
+description = "Fuzzy-open a direct child of a project root"
+platforms = ["linux", "macos"]
+
+[[actions]]
+id = "open"
+title = "Open project"
+description = "Choose a project and focus or create its workspace"
+contexts = ["global"]
+command = ["python3", "open.py"]
+
+[[panes]]
+id = "picker"
+title = "Projects"
+description = "Search direct child project directories"
+placement = "popup"
+width = "80%"
+height = "70%"
+command = ["python3", "picker.py"]

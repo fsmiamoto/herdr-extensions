@@ -27,11 +27,16 @@ bytes without trusting fzf's display text. Do not change these field options
 without running the real-fzf regression test.
 
 After selection, Projects verifies the directory still exists and performs a
-fresh workspace lookup. The cwd of each workspace's lowest-public-number pane is
-its root cwd. Canonical paths determine reuse, not workspace labels. Duplicate
-matches are ordered by workspace public number, then workspace ID. Reuse calls
-`workspace focus ID`; otherwise creation is
-`workspace create --cwd SELECTED_PATH --focus`.
+fresh workspace lookup. Herdr's `worktree.checkout_path` identifies an explicit
+checkout even if a shell has changed directories. Without that metadata, the
+cwd of the lowest-public-number pane in the first tab supplies the root and can change after
+`cd`. Canonical paths determine reuse. Duplicate matches are ordered by workspace
+public number, then workspace ID. Projects runs `workspace focus ID` for a match
+and `workspace create --cwd SELECTED_PATH --focus` otherwise.
+
+An advisory lock on `projects/picker.py` serializes lookup through focus or
+creation for callers of `activate_project` sharing the same installation.
+Unrelated workspace commands can still run concurrently.
 
 ## Attention
 

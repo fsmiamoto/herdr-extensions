@@ -249,6 +249,55 @@ class SelectionTests(unittest.TestCase):
 
 
 class ActivationTests(unittest.TestCase):
+    def test_checkout_path_distinguishes_worktrees_and_skips_pane_lookup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            checkout = repo / "linked"
+            alias = repo / "symlink"
+            checkout.mkdir()
+            alias.symlink_to(checkout, target_is_directory=True)
+            workspaces = [
+                {
+                    **workspace(f"w{number}", number),
+                    "worktree": {"repo_root": str(repo), "checkout_path": str(path)},
+                }
+                for number, path in enumerate([checkout, repo], 1)
+            ]
+            for selected, expected in [(repo, "w2"), (alias, "w1")]:
+                with self.subTest(selected=selected):
+                    runner = FakeRunner(
+                        [
+                            PlannedCall(
+                                [BIN, "workspace", "list"],
+                                stdout=success({"workspaces": workspaces}),
+                            ),
+                            PlannedCall(
+                                [BIN, "workspace", "focus", expected],
+                                stdout=success({}),
+                            ),
+                        ]
+                    )
+                    self.assertEqual(
+                        projects.activate_project(selected, HerdrClient(BIN, runner)),
+                        "focused",
+                    )
+                    runner.assert_done()
+
+    def test_invalid_checkout_path_fails_without_mutation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            record = {**workspace("w1", 1), "worktree": {"checkout_path": ""}}
+            runner = FakeRunner(
+                [
+                    PlannedCall(
+                        [BIN, "workspace", "list"],
+                        stdout=success({"workspaces": [record]}),
+                    ),
+                ]
+            )
+            with self.assertRaisesRegex(projects.ProjectError, "invalid checkout"):
+                projects.activate_project(Path(directory), HerdrClient(BIN, runner))
+            runner.assert_done()
+
     def test_canonical_cwd_reuses_workspace_and_ignores_label(self):
         with tempfile.TemporaryDirectory() as directory:
             real = Path(directory) / "real"
@@ -309,6 +358,34 @@ class ActivationTests(unittest.TestCase):
                 ),
             ]
             projects.activate_project(selected, HerdrClient(BIN, FakeRunner(calls)))
+
+    def test_older_pane_in_second_tab_does_not_override_first_tab(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            runner = FakeRunner(
+                [
+                    PlannedCall(
+                        [BIN, "workspace", "list"],
+                        stdout=success({"workspaces": [workspace("w1", 1)]}),
+                    ),
+                    PlannedCall(
+                        [BIN, "pane", "list", "--workspace", "w1"],
+                        stdout=success(
+                            {
+                                "panes": [
+                                    {**pane("w1:p9", directory), "tab_id": "w1:t1"},
+                                    {**pane("w1:p2", "/other"), "tab_id": "w1:t2"},
+                                ]
+                            }
+                        ),
+                    ),
+                    PlannedCall([BIN, "workspace", "focus", "w1"], stdout=success({})),
+                ]
+            )
+            self.assertEqual(
+                projects.activate_project(project, HerdrClient(BIN, runner)), "focused"
+            )
+            runner.assert_done()
 
     def test_lowest_public_pane_number_supplies_workspace_root(self):
         with tempfile.TemporaryDirectory() as directory:

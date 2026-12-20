@@ -19,3 +19,7 @@ typecheck:
 
 test:
 	uv run --frozen python -m unittest discover -s tests -v
+
+.PHONY: prototype
+prototype:
+	HERDR_BIN_PATH="$$(command -v herdr)" python3 attention/prototype.py

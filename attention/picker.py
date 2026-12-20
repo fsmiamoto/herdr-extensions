@@ -732,4 +732,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Temporary Ctrl+/ experiment. Ctrl+O still runs the original picker.
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from attention.prototype import run
+
+    raise SystemExit(run())

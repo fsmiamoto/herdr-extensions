@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import fcntl
 import os
 import re
 import sys
@@ -160,11 +161,25 @@ def workspace_roots(client: HerdrClient) -> list[WorkspaceRoot]:
         workspace_id = workspace.get("workspace_id")
         if not isinstance(workspace_id, str) or not workspace_id:
             raise ProjectError("Herdr returned a workspace without a workspace id")
+        worktree = workspace.get("worktree")
+        if isinstance(worktree, dict) and "checkout_path" in worktree:
+            checkout = worktree["checkout_path"]
+            if not isinstance(checkout, str) or not os.path.isabs(checkout):
+                raise ProjectError(
+                    f"Workspace {workspace_id} has an invalid checkout path"
+                )
+            roots.append(
+                WorkspaceRoot(workspace_id, _workspace_number(workspace), checkout)
+            )
+            continue
         panes = client.panes(workspace_id)
         if not panes:
             raise ProjectError(f"Workspace {workspace_id} has no root pane")
+        # Herdr derives identity from the first tab. Its root may have
+        # been replaced after panes in other tabs were created.
+        first_tab = panes[0].get("tab_id")
         root_pane = min(
-            panes,
+            (p for p in panes if p.get("tab_id") == first_tab),
             key=lambda pane: (
                 _pane_number(pane.get("pane_id")),
                 str(pane.get("pane_id")),
@@ -183,17 +198,17 @@ def activate_project(selected: Path, client: HerdrClient) -> str:
         if not selected.is_dir():
             raise ProjectError(f"Selected project is no longer a directory: {selected}")
         canonical_target = os.path.realpath(selected)
+        # All callers share this module, even when selecting via different symlinks.
+        with Path(__file__).open("rb") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            for root in workspace_roots(client):
+                if os.path.realpath(root.cwd) == canonical_target:
+                    client.focus_workspace(root.workspace_id)
+                    return "focused"
+            client.create_workspace(str(selected))
+            return "created"
     except OSError as error:
-        raise ProjectError(
-            f"Cannot resolve selected project {selected}: {error}"
-        ) from error
-
-    for root in workspace_roots(client):
-        if os.path.realpath(root.cwd) == canonical_target:
-            client.focus_workspace(root.workspace_id)
-            return "focused"
-    client.create_workspace(str(selected))
-    return "created"
+        raise ProjectError(f"Cannot activate project {selected}: {error}") from error
 
 
 def _message(text: str, *, error: bool = False) -> None:

@@ -3,7 +3,7 @@
 My personal [Herdr](https://github.com/herdrdev/herdr) plugins.
 
 - **Projects** — fuzzy-pick a directory under `~/Code`, focus or create its workspace.
-- **Attention** — jump to any running agent's pane by typing a one-key label.
+- **Attention** — try three ways to switch between open spaces and agents.
 
 ## Requirements
 
@@ -46,7 +46,16 @@ Set `NO_COLOR` to disable Attention colors.
 ## Controls
 
 - Projects: fzf — type, Enter, Esc.
-- Attention: type the label to jump; Tab pages; Esc cancels.
+- Attention (local prototype): Tab switches views. Esc cancels, Ctrl+S saves
+  the starting view in the plugin config directory, Ctrl+O opens the original picker.
+  - Spaces shows every open space in sidebar order. Type a letter to focus it.
+  - Search filters spaces as you type. Use ↑/↓ and Enter. Press / from either other view.
+  - Agents puts blocked and done agents first. Type a letter to jump, or press
+    Space to preview the selected agent's visible terminal and ↑/↓ to compare.
+  - The list refreshes each time you open it. Repeated directories stay accessible
+    by space number. The switcher never creates or closes a space.
+
+Run `make prototype` inside Herdr for a preview without changing focus or saving preferences.
 
 ## Development
 
